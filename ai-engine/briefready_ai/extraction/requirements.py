@@ -34,7 +34,7 @@ PATTERNS = [
     (
         "feature",
         re.compile(
-            r"\b(?:contact\s+form|login|sign\s*up|search|online\s+payment|"
+            r"\b(?:contact\s+form|login|sign\s*up|search|online\s+payments?|"
             r"shopping\s+cart|booking\s+system)\b",
             re.IGNORECASE,
         ),
