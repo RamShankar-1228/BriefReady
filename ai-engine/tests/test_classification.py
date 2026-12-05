@@ -1,5 +1,6 @@
 ﻿import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 AI_ENGINE_ROOT = Path(__file__).resolve().parents[1]
@@ -65,8 +66,6 @@ class ClassificationTests(unittest.TestCase):
         self.assertEqual(content_results[0].status, "Unclear")
 
     def test_tampered_evidence_is_rejected(self):
-        from dataclasses import replace
-
         tampered = replace(
             self.candidates[0],
             evidence="fabricated evidence",
@@ -78,6 +77,40 @@ class ClassificationTests(unittest.TestCase):
     def test_evidence_remains_exact(self):
         for result in self.results:
             self.assertIn(result.evidence, SAMPLE_REQUEST)
+
+    def test_classifier_rejects_unsupported_category(self):
+        invalid = replace(
+            self.candidates[0],
+            category="unsupported_category",
+        )
+
+        with self.assertRaises(ValueError):
+            classify_requirements(SAMPLE_REQUEST, [invalid])
+
+    def test_classifier_rejects_duplicate_ids(self):
+        duplicate_candidates = [
+            self.candidates[0],
+            replace(
+                self.candidates[1],
+                requirement_id=self.candidates[0].requirement_id,
+            ),
+        ]
+
+        with self.assertRaises(ValueError):
+            classify_requirements(SAMPLE_REQUEST, duplicate_candidates)
+
+    def test_classifier_rejects_invalid_offset_types(self):
+        invalid = replace(
+            self.candidates[0],
+            source_start=True,
+        )
+
+        with self.assertRaises(ValueError):
+            classify_requirements(SAMPLE_REQUEST, [invalid])
+
+    def test_classifier_rejects_non_list_candidates(self):
+        with self.assertRaises(TypeError):
+            classify_requirements(SAMPLE_REQUEST, None)
 
 
 if __name__ == "__main__":

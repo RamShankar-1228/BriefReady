@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import List
 
 from briefready_ai.extraction.requirements import RequirementCandidate
+from briefready_ai.evidence.validator import verify_evidence
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ def classify_requirements(
     candidates: List[RequirementCandidate],
 ) -> List[ClassifiedRequirement]:
     """
-    Classify extracted candidates only after validating their source evidence.
+    Classify requirements only after independent evidence verification.
 
     This function never creates Missing requirements. Missing information
     must be identified separately through a completeness analysis.
@@ -41,23 +42,15 @@ def classify_requirements(
     if not isinstance(source_text, str):
         raise TypeError("source_text must be a string")
 
+    # Independent validation must pass before classification begins.
+    candidates = verify_evidence(source_text, candidates)
+
     results = []
 
     for candidate in candidates:
-        start = candidate.source_start
-        end = candidate.source_end
-
-        if start < 0 or end > len(source_text) or start >= end:
-            raise ValueError(
-                f"Invalid evidence offsets for {candidate.requirement_id}"
-            )
-
-        actual_evidence = source_text[start:end]
-
-        if actual_evidence != candidate.evidence:
-            raise ValueError(
-                f"Evidence verification failed for {candidate.requirement_id}"
-            )
+        actual_evidence = source_text[
+            candidate.source_start:candidate.source_end
+        ]
 
         normalized = candidate.evidence.strip().lower()
 
