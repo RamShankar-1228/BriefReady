@@ -1,4 +1,3 @@
-@'
 # BriefReady
 
 From vague project requests to clear, actionable project briefs.
@@ -24,4 +23,4 @@ BriefReady analyses client requests and helps identify:
 - ai-engine/ — Requirement analysis engine
 - qa/ — Test cases and sample requests
 - docs/ — Project documentation
-'@ | Set-Content README.md
+-  | Set-Content README.md
