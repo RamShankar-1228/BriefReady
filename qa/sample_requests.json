@@ -1,0 +1,84 @@
+[
+  {
+    "id": "TC-01",
+    "name": "Vague brochure website request",
+    "source_text": "Build a modern website quickly for my business. It should have a homepage, contact section and services page. Make it simple and mobile-friendly. I will provide some content later.",
+    "expected": {
+      "min_confirmed": 4,
+      "min_unclear": 3,
+      "min_missing": 4,
+      "min_contradictions": 0,
+      "min_questions": 5
+    }
+  },
+  {
+    "id": "TC-02",
+    "name": "Contradictory e-commerce request",
+    "source_text": "Create a responsive shopping cart web app with online payments and must include login functionality by December 15. Keep it fast, scalable and affordable. Actually the first phase must not support online payments and does not need login.",
+    "expected": {
+      "min_confirmed": 1,
+      "min_disputed": 2,
+      "min_contradictions": 2,
+      "min_questions": 4
+    }
+  },
+  {
+    "id": "TC-03",
+    "name": "Well-specified booking portal",
+    "source_text": "Build a web application for our business name is ZenithDental. It needs a homepage, services page, booking system, and a working contact form within 4 weeks. Make it mobile-friendly. Considered complete when email submission and appointment booking work cleanly. I will share images by May 10.",
+    "expected": {
+      "min_confirmed": 6,
+      "max_missing": 0,
+      "min_contradictions": 0
+    }
+  },
+  {
+    "id": "TC-04",
+    "name": "Mobile contradiction check",
+    "source_text": "We need a mobile-friendly website for bookings, though desktop-only layout is required for launch.",
+    "expected": {
+      "min_contradictions": 1,
+      "min_disputed": 1
+    }
+  },
+  {
+    "id": "TC-05",
+    "name": "Negative / excluded requirements check",
+    "source_text": "Build a website with a homepage and services page within 3 weeks. The website should not include login. Payments are not required. Do not build an admin dashboard.",
+    "expected": {
+      "min_confirmed": 3,
+      "min_excluded": 3,
+      "min_contradictions": 0
+    }
+  },
+  {
+    "id": "TC-06",
+    "name": "Phased roadmap without false contradiction",
+    "source_text": "Build a web application with a homepage within 6 weeks. Phase 1 does not support payments. Phase 2 will support payments.",
+    "expected": {
+      "min_confirmed": 3,
+      "min_excluded": 1,
+      "max_contradictions": 0
+    }
+  },
+  {
+    "id": "TC-07",
+    "name": "Multi-domain technical specification",
+    "source_text": "The goal is to streamline patient care. Build a cross-platform mobile app with user roles, PostgreSQL, REST API, 2FA, WCAG 2.1 AA, file uploads, push notifications, and budget of $20,000 by 2026-12-15. Considered complete when all workflows pass QA.",
+    "expected": {
+      "min_confirmed": 8,
+      "max_missing": 0,
+      "max_contradictions": 0
+    }
+  },
+  {
+    "id": "TC-08",
+    "name": "Unicode and accented characters preservation",
+    "source_text": "Build a modern café website with a homepage, booking system, and résumé file uploads by 12 December.",
+    "expected": {
+      "min_confirmed": 4,
+      "min_unclear": 1,
+      "max_contradictions": 0
+    }
+  }
+]

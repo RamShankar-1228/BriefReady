@@ -1,0 +1,112 @@
+name: BriefReady CI & Security Checks
+
+on:
+  push:
+    branches:
+      - "feature/**"
+      - "security/**"
+      - "main"
+  pull_request:
+    branches:
+      - "main"
+
+permissions:
+  contents: read
+
+jobs:
+  python-ai-and-backend:
+    name: Python AI Engine, Backend & QA
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Python AI engine unit & security tests
+        env:
+          PYTHONPATH: ai-engine
+        run: python -m unittest discover -s ai-engine/tests -v
+
+      - name: Run QA contract stdlib tests
+        run: python -m unittest discover -s qa -p "test_contracts_*.py" -v
+
+      - name: Install FastAPI backend dependencies
+        run: python -m pip install --upgrade pip && pip install -r backend/requirements.txt
+
+      - name: Run FastAPI backend & QA end-to-end tests
+        run: python -m pytest backend/tests qa/test_end_to_end.py -v
+
+  frontend-and-parity:
+    name: Frontend Tests, Parity, TypeScript & Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python 3.11 (for Python/TS parity tests)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Run frontend unit, security & Python/TS parity tests
+        run: npm test
+
+      - name: Run TypeScript typecheck
+        run: npm run lint
+
+      - name: Run Next.js production build
+        run: npm run build
+
+  security-audit-checks:
+    name: Security Static Checks & Dependency Audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Static check for unsafe DOM sinks and hardcoded secrets
+        run: |
+          if grep -rnE 'dangerouslySetInnerHTML|innerHTML|outerHTML|document\.write|AIza[0-9A-Za-z_-]{35}|sk-[0-9A-Za-z]{20,}|ghp_[0-9A-Za-z]{36}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' frontend/src backend/app ai-engine/briefready_ai; then
+            echo "Unsafe sink or secret pattern detected."
+            exit 1
+          fi
+
+      - name: Set up Python 3.11 for pip-audit
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Audit Python dependencies (advisory report)
+        continue-on-error: true
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          pip-audit -r backend/requirements.txt
+
+      - name: Set up Node.js 22 for npm audit
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Audit Node.js dependencies (advisory report)
+        continue-on-error: true
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm audit --audit-level=high

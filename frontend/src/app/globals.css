@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --br-canvas: #F8F7F4;
+  --br-surface: #FFFFFF;
+  --br-surface-subtle: #F2F0EB;
+  --br-border: #E4E1DA;
+  --br-border-strong: #CFCBC1;
+  --br-ink: #14171A;
+  --br-ink-secondary: #4B525C;
+  --br-ink-muted: #6B7280;
+  --br-accent: #0F766E;
+  --br-accent-hover: #115E59;
+  --br-accent-subtle: #F0FDFA;
+  --br-confirmed: #047857;
+  --br-confirmed-bg: #ECFDF5;
+  --br-unclear: #B45309;
+  --br-unclear-bg: #FFFBEB;
+  --br-disputed: #BE123C;
+  --br-disputed-bg: #FFF1F2;
+  --br-missing: #4338CA;
+  --br-missing-bg: #EEF2FF;
+  --br-excluded: #475569;
+  --br-excluded-bg: #F1F5F9;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--br-canvas);
+    color: var(--br-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--br-accent);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
