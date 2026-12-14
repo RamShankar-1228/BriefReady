@@ -33,3 +33,9 @@ frontend/*.tsbuildinfo
 .idea/
 .DS_Store
 Thumbs.db
+
+# Root Node dependencies
+node_modules/
+
+# Temporary Python test helper
+.test-bin/

@@ -26,7 +26,7 @@ def test_health_endpoint():
     body = res.json()
     assert body["status"] == "ok"
     assert body["engine"] == "briefready_ai"
-    assert body["version"] == "1.2.0"
+    assert body["version"] == "1.3.0"
 
 
 def test_analyze_food_delivery_request_extracts_explicit_capabilities():
