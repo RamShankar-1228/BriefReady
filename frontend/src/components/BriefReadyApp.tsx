@@ -21,8 +21,10 @@ import type {
 } from "@/types/briefready";
 import { MAX_SOURCE_TEXT_LENGTH } from "@/lib/briefreadyAnalyzer";
 import {
+  ACTIVE_REVIEW_STORAGE_KEY,
   HISTORY_STORAGE_KEY,
   LEGACY_HISTORY_STORAGE_KEY,
+  buildExportBriefPayload,
   buildMarkdownBriefDocument,
   computeClarityScore,
   countUniqueUnclearFindings,
@@ -72,6 +74,14 @@ const PRESETS: Array<{ label: string; text: string }> = [
     label: "Phased SaaS & Exclusions",
     text: "Build a web application with a homepage and booking system within 6 weeks. Do not build an admin dashboard. Phase 1 does not support payments. Phase 2 will support payments.",
   },
+  {
+    label: "Hinglish E-Commerce",
+    text: "Mujhe ek modern ecommerce website banwani hai jaldi. Isme homepage, product catalog, cart, aur online payment hona chahiye. Admin panel nahi chahiye. Mobile friendly aur simple rakho. Content baad me bhej dunga.",
+  },
+  {
+    label: "Hindi Website",
+    text: "हमें अपने बिजनेस के लिए एक सिंपल और मॉडर्न वेबसाइट जल्दी बनवानी है। इसमें होमपेज, सर्विसेज पेज और कॉन्टैक्ट फॉर्म होना चाहिए। पेमेंट सिस्टम नहीं चाहिए। कंटेंट बाद में देंगे।",
+  },
 ];
 
 type AppView = "landing" | "workspace";
@@ -96,6 +106,10 @@ export default function BriefReadyApp() {
   const [history, setHistory] = useState<SavedReviewRecord[]>([]);
   const [activeReviewId, setActiveReviewId] = useState<string | null>(null);
   const [copiedJson, setCopiedJson] = useState<boolean>(false);
+  const [exportingFormat, setExportingFormat] = useState<"pdf" | "docx" | null>(
+    null
+  );
+  const [exportError, setExportError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   // Confirmation dialogs for destructive or unsaved-edits actions
@@ -145,7 +159,34 @@ export default function BriefReadyApp() {
         localStorage.getItem(LEGACY_HISTORY_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setHistory(parsed);
+        if (Array.isArray(parsed)) {
+          setHistory(parsed);
+          const savedActiveId = localStorage.getItem(ACTIVE_REVIEW_STORAGE_KEY);
+          if (savedActiveId) {
+            const activeRecord = parsed.find(
+              (rec: SavedReviewRecord) => rec && rec.id === savedActiveId
+            );
+            if (activeRecord && activeRecord.analysis) {
+              setInputRequest(activeRecord.sourceRequest);
+              setAnalysis(activeRecord.analysis);
+              setActiveReviewId(activeRecord.id);
+              const restored =
+                activeRecord.workspaceState ??
+                createInitialWorkspaceState(activeRecord.analysis);
+              setBriefTitle(restored.briefTitle);
+              setBriefOverview(restored.briefOverview);
+              setBriefObjectives(restored.briefObjectives ?? "");
+              setBriefAssumptions(restored.briefAssumptions ?? "");
+              setScopeItems(restored.scopeItems);
+              setExcludedItems(restored.excludedItems ?? []);
+              setChecklistRows(restored.checklistRows);
+              setQuestionRows(restored.questionRows);
+              setResolvedFindingIds(restored.resolvedFindingIds ?? []);
+              setBaselineWorkspace(restored);
+              setView("workspace");
+            }
+          }
+        }
       }
     } catch {
       // Ignore malformed browser storage
@@ -214,6 +255,19 @@ export default function BriefReadyApp() {
     },
     []
   );
+
+  // Persist active review ID so refreshing mid-edit restores the workspace
+  useEffect(() => {
+    try {
+      if (activeReviewId) {
+        localStorage.setItem(ACTIVE_REVIEW_STORAGE_KEY, activeReviewId);
+      } else {
+        localStorage.removeItem(ACTIVE_REVIEW_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activeReviewId]);
 
   // Persist user edits automatically to browser localStorage history
   useEffect(() => {
@@ -435,6 +489,92 @@ export default function BriefReadyApp() {
         .replace(/\*\*/g, "")
         .replace(/\*/g, ""),
     [exportedMarkdown]
+  );
+
+  const handleDownloadDocument = useCallback(
+    async (format: "pdf" | "docx") => {
+      if (!analysis || exportingFormat !== null) return;
+      setExportingFormat(format);
+      setExportError(null);
+
+      try {
+        const payload = buildExportBriefPayload({
+          analysis,
+          title: briefTitle,
+          overview: briefOverview,
+          objectives: briefObjectives,
+          assumptions: briefAssumptions,
+          scopeItems,
+          excludedItems,
+          checklistRows,
+          questionRows,
+          resolvedFindingIds,
+        });
+
+        const res = await fetch(`/api/export/${format}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => null);
+          throw new Error(
+            errBody?.error ||
+              errBody?.detail ||
+              `Failed to generate ${format.toUpperCase()} document (HTTP ${res.status}).`
+          );
+        }
+
+        const blob = await res.blob();
+        if (!blob || blob.size === 0) {
+          throw new Error(`Generated ${format.toUpperCase()} file was empty.`);
+        }
+
+        const disposition = res.headers.get("Content-Disposition") || "";
+        const match = disposition.match(/filename="([^"]+)"/i);
+        const fallbackSlug =
+          (briefTitle || "project-brief")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "") || "project-brief";
+        const filename = match?.[1] || `${fallbackSlug}.${format}`;
+
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        URL.revokeObjectURL(url);
+
+        pushToast(`Downloaded ${filename}`, "success");
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : `Could not download ${format.toUpperCase()} document.`;
+        setExportError(message);
+        pushToast(message, "warning");
+      } finally {
+        setExportingFormat(null);
+      }
+    },
+    [
+      analysis,
+      exportingFormat,
+      briefTitle,
+      briefOverview,
+      briefObjectives,
+      briefAssumptions,
+      scopeItems,
+      excludedItems,
+      checklistRows,
+      questionRows,
+      resolvedFindingIds,
+      pushToast,
+    ]
   );
 
   const handlePromoteClarification = (
@@ -679,7 +819,7 @@ export default function BriefReadyApp() {
                   void runAnalysis();
                 }
               }}
-              placeholder="Paste a client email, chat message, or rough idea (e.g., I want to build an online platform where students can learn and teachers can upload courses...)"
+              placeholder="Paste a client email, chat message, or rough idea in English, Hindi, or Hinglish (e.g., Mujhe ek ecommerce website banwani hai jaldi...)"
               className="!bg-[#F8F7F4] focus:!bg-white"
             />
 
@@ -831,6 +971,13 @@ export default function BriefReadyApp() {
                   </div>
                   <div className="md:col-span-7 flex flex-wrap items-center md:justify-end gap-x-4 gap-y-1 text-xs text-[#6B7280]">
                     <span>
+                      Language:{" "}
+                      <span className="font-semibold text-[#0F766E]">
+                        {analysis.language_label || "English"}
+                      </span>
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
                       Engine:{" "}
                       <span className="font-mono text-[#14171A]">
                         {analysis.engine_source || "local-deterministic-engine"}
@@ -934,6 +1081,8 @@ export default function BriefReadyApp() {
                       }
                       acceptanceCriteria={analysis.brief.acceptance_criteria}
                       hasEdits={hasEdits}
+                      exportingFormat={exportingFormat}
+                      onDownloadDocument={handleDownloadDocument}
                       onRequestReset={() => {
                         if (!baselineWorkspace) return;
                         setConfirmState({
@@ -950,7 +1099,10 @@ export default function BriefReadyApp() {
                           },
                         });
                       }}
-                      onOpenExportModal={() => setShowExportModal(true)}
+                      onOpenExportModal={() => {
+                        setExportError(null);
+                        setShowExportModal(true);
+                      }}
                     />
                   )}
 
@@ -1053,6 +1205,7 @@ export default function BriefReadyApp() {
                     setActiveReviewId(null);
                     localStorage.removeItem(HISTORY_STORAGE_KEY);
                     localStorage.removeItem(LEGACY_HISTORY_STORAGE_KEY);
+                    localStorage.removeItem(ACTIVE_REVIEW_STORAGE_KEY);
                     pushToast("Local review history cleared.", "info");
                   },
                 });
@@ -1129,11 +1282,17 @@ export default function BriefReadyApp() {
       {analysis && (
         <ExportBriefModal
           open={showExportModal}
-          onClose={() => setShowExportModal(false)}
+          onClose={() => {
+            setExportError(null);
+            setShowExportModal(false);
+          }}
           title={briefTitle}
           markdown={exportedMarkdown}
           plainText={exportedPlainText}
           unresolvedCount={unresolvedItems.length}
+          exportingFormat={exportingFormat}
+          exportError={exportError}
+          onDownloadDocument={handleDownloadDocument}
           onToast={pushToast}
         />
       )}

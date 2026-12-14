@@ -58,11 +58,17 @@ test("SSRF guard rejects cloud metadata hosts, credentials, and non-http schemes
   );
 });
 
-test("Upstream AnalysisResult schema validation rejects malformed objects", () => {
+test("Upstream AnalysisResult schema validation rejects malformed objects and partial briefs", () => {
   assert.equal(backendProxy.isValidAnalysisPayload(null), false);
   assert.equal(backendProxy.isValidAnalysisPayload({ unexpected: true }), false);
   const valid = analyzer.analyzeRequest("Build a website with a homepage.");
   assert.equal(backendProxy.isValidAnalysisPayload(valid), true);
+
+  const partialBrief = { ...valid, brief: { project_overview: "Missing required arrays" } };
+  assert.equal(backendProxy.isValidAnalysisPayload(partialBrief), false);
+
+  const invalidSummary = { ...valid, summary: [] };
+  assert.equal(backendProxy.isValidAnalysisPayload(invalidSummary), false);
 });
 
 test("TypeScript analyzer rejects oversized input and resists ReDoS payloads", () => {

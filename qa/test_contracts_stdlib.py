@@ -58,6 +58,8 @@ class QAContractsStdlibTests(unittest.TestCase):
                 self.assertLessEqual(summary["contradictions"], expected["max_contradictions"], case["id"])
             if "min_questions" in expected:
                 self.assertGreaterEqual(summary["client_questions"], expected["min_questions"], case["id"])
+            if "detected_language" in expected:
+                self.assertEqual(data.get("detected_language"), expected["detected_language"], case["id"])
 
     def test_markdown_service_sanitizes_title_and_renders_excluded(self):
         result = build_markdown_brief(

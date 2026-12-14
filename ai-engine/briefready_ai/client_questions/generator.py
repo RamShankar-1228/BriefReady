@@ -44,7 +44,7 @@ def _validate_input(items: list, name: str, expected_type: type) -> None:
 
 def _normalise_question(question: str) -> str:
     return re.sub(
-        r"[^a-z0-9]+",
+        r"[^\w\u0900-\u097F]+",
         " ",
         question.casefold(),
     ).strip()

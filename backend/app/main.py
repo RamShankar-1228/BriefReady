@@ -5,23 +5,26 @@ import logging
 import os
 import time
 from typing import Deque, Dict
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
+    DocumentExportRequest,
     HealthResponse,
     MAX_SOURCE_TEXT_LENGTH,
     MarkdownExportRequest,
     MarkdownExportResponse,
 )
 from app.services.analysis_service import build_markdown_brief, run_analysis
+from app.services.export_service import generate_docx_bytes, generate_pdf_bytes
 
 logger = logging.getLogger("briefready.api")
 
 MAX_REQUEST_BODY_BYTES = int(os.getenv("BRIEFREADY_MAX_BODY_BYTES", str(128 * 1024)))
+MAX_EXPORT_BODY_BYTES = int(os.getenv("BRIEFREADY_MAX_EXPORT_BYTES", str(512 * 1024)))
 RATE_LIMIT_PER_MINUTE = int(os.getenv("BRIEFREADY_RATE_LIMIT_PER_MINUTE", "60"))
 ENABLE_API_DOCS = os.getenv("BRIEFREADY_ENABLE_DOCS", "true").strip().lower() not in {
     "0",
@@ -50,8 +53,8 @@ def _client_identifier(request: Request) -> str:
 
 app = FastAPI(
     title="BriefReady API",
-    version="1.2.0",
-    description="Evidence-first requirement review, ambiguity detection, and brief generation API.",
+    version="1.3.0",
+    description="Evidence-first multilingual requirement review, ambiguity detection, and brief export API.",
     docs_url="/docs" if ENABLE_API_DOCS else None,
     redoc_url="/redoc" if ENABLE_API_DOCS else None,
     openapi_url="/openapi.json" if ENABLE_API_DOCS else None,
@@ -84,18 +87,24 @@ def _apply_security_headers(response):
 
 @app.middleware("http")
 async def security_guard_middleware(request: Request, call_next):
+    body_limit = (
+        MAX_EXPORT_BODY_BYTES
+        if request.url.path in {"/export/pdf", "/export/docx"}
+        else MAX_REQUEST_BODY_BYTES
+    )
+
     # 1. Enforce Content-Length header if present
     content_length = request.headers.get("content-length")
     if content_length:
         try:
-            if int(content_length) > MAX_REQUEST_BODY_BYTES:
+            if int(content_length) > body_limit:
                 return _apply_security_headers(
                     JSONResponse(
                         status_code=413,
                         content={
                             "detail": (
                                 f"Request payload exceeds the maximum limit of "
-                                f"{MAX_REQUEST_BODY_BYTES} bytes."
+                                f"{body_limit} bytes."
                             )
                         },
                     )
@@ -111,20 +120,20 @@ async def security_guard_middleware(request: Request, call_next):
     # 2. Guard against Transfer-Encoding: chunked bodies bypassing Content-Length
     if request.method in {"POST", "PUT", "PATCH"}:
         body_bytes = await request.body()
-        if len(body_bytes) > MAX_REQUEST_BODY_BYTES:
+        if len(body_bytes) > body_limit:
             return _apply_security_headers(
                 JSONResponse(
                     status_code=413,
                     content={
                         "detail": (
                             f"Request payload exceeds the maximum limit of "
-                            f"{MAX_REQUEST_BODY_BYTES} bytes."
+                            f"{body_limit} bytes."
                         )
                     },
                 )
             )
 
-    # 3. Sliding-window rate limiting on compute endpoints (/analyze, /export/markdown)
+    # 3. Sliding-window rate limiting on compute endpoints
     if RATE_LIMIT_PER_MINUTE > 0 and request.method == "POST":
         client_id = _client_identifier(request)
         now = time.monotonic()
@@ -161,7 +170,7 @@ async def unhandled_exception_handler(_request: Request, exc: Exception):
 
 @app.get("/health", response_model=HealthResponse)
 def health_check() -> HealthResponse:
-    return HealthResponse(status="ok", engine="briefready_ai", version="1.1.0")
+    return HealthResponse(status="ok", engine="briefready_ai", version=app.version)
 
 
 @app.post("/analyze", response_model=AnalyzeResponse)
@@ -200,3 +209,47 @@ def export_markdown_brief(payload: MarkdownExportRequest):
         return build_markdown_brief(payload.source_text, payload.title)
     except (TypeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/export/pdf")
+def export_pdf_brief(payload: DocumentExportRequest):
+    if not payload.source_request or not payload.source_request.strip():
+        raise HTTPException(status_code=400, detail="source_request cannot be empty.")
+
+    try:
+        pdf_bytes, filename = generate_pdf_bytes(payload.model_dump())
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="PDF export dependency (reportlab) is not installed on the backend.",
+        ) from exc
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/export/docx")
+def export_docx_brief(payload: DocumentExportRequest):
+    if not payload.source_request or not payload.source_request.strip():
+        raise HTTPException(status_code=400, detail="source_request cannot be empty.")
+
+    try:
+        docx_bytes, filename = generate_docx_bytes(payload.model_dump())
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="DOCX export dependency (python-docx) is not installed on the backend.",
+        ) from exc
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return Response(
+        content=docx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

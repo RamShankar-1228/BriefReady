@@ -11,5 +11,10 @@
     "start": "npm run start --workspace=briefready-frontend",
     "lint": "npm run lint --workspace=briefready-frontend",
     "test": "npm test --workspace=briefready-frontend"
+  },
+  "dependencies": {
+    "@types/pdfkit": "^0.17.7",
+    "docx": "^9.16.2",
+    "pdfkit": "^0.21.0"
   }
 }

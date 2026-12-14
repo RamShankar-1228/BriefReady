@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Check, Copy, Download, AlertTriangle } from "lucide-react";
+import { Check, Copy, Download, AlertTriangle, FileText, FileSpreadsheet, Loader2 } from "lucide-react";
 import { Modal } from "./ui/Modal";
 import { Button, ErrorBanner } from "./ui/primitives";
 
@@ -12,6 +12,9 @@ interface ExportBriefModalProps {
   markdown: string;
   plainText: string;
   unresolvedCount: number;
+  exportingFormat: "pdf" | "docx" | null;
+  exportError?: string | null;
+  onDownloadDocument: (format: "pdf" | "docx") => Promise<void>;
   onToast: (message: string, tone?: "success" | "info" | "warning") => void;
 }
 
@@ -22,6 +25,9 @@ export default function ExportBriefModal({
   markdown,
   plainText,
   unresolvedCount,
+  exportingFormat,
+  exportError,
+  onDownloadDocument,
   onToast,
 }: ExportBriefModalProps) {
   const [copiedMode, setCopiedMode] = useState<"md" | "txt" | null>(null);
@@ -42,7 +48,7 @@ export default function ExportBriefModal({
       setTimeout(() => setCopiedMode(null), 2200);
     } catch {
       setCopyError(
-        "Clipboard access was blocked by your browser. Use Download .md instead."
+        "Clipboard access was blocked by your browser. Use Download PDF, DOCX, or .md instead."
       );
     }
   };
@@ -70,7 +76,7 @@ export default function ExportBriefModal({
       open={open}
       onClose={onClose}
       title="Export & Finalize Brief"
-      description="Review the exact Markdown document matching your current edits before sharing or downloading."
+      description="Export your latest edited project brief as a shareable PDF, editable Word (.docx), Markdown (.md), or plain text."
       maxWidthClass="max-w-3xl"
       footer={
         <>
@@ -93,9 +99,35 @@ export default function ExportBriefModal({
             )}
             <span>{copiedMode === "md" ? "Copied Markdown" : "Copy Markdown"}</span>
           </Button>
-          <Button variant="primary" size="sm" onClick={handleDownload}>
+          <Button variant="secondary" size="sm" onClick={handleDownload}>
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Download .md</span>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={exportingFormat !== null}
+            onClick={() => void onDownloadDocument("docx")}
+          >
+            {exportingFormat === "docx" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{exportingFormat === "docx" ? "Generating DOCX..." : "Download DOCX"}</span>
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={exportingFormat !== null}
+            onClick={() => void onDownloadDocument("pdf")}
+          >
+            {exportingFormat === "pdf" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{exportingFormat === "pdf" ? "Generating PDF..." : "Download PDF"}</span>
           </Button>
         </>
       }
@@ -121,10 +153,11 @@ export default function ExportBriefModal({
         )}
 
         {copyError && <ErrorBanner tone="warning" message={copyError} />}
+        {exportError && <ErrorBanner tone="error" message={exportError} />}
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs text-[#6B7280]">
-            <span>Markdown document preview</span>
+            <span>Document preview (all edits reflected in PDF, DOCX, and Markdown)</span>
             <span className="font-mono tabular-nums">
               {markdown.length.toLocaleString()} chars · {markdown.split("\n").length} lines
             </span>

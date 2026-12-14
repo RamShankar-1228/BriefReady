@@ -26,6 +26,34 @@ def test_health_endpoint():
     body = res.json()
     assert body["status"] == "ok"
     assert body["engine"] == "briefready_ai"
+    assert body["version"] == "1.2.0"
+
+
+def test_analyze_food_delivery_request_extracts_explicit_capabilities():
+    req = (
+        "I want to build an online food delivery platform where customers can browse restaurants, "
+        "order food, make online payments, and track their deliveries. "
+        "Restaurants should manage menus and orders. "
+        "Admin should manage users and restaurants. "
+        "The app should work on mobile and desktop."
+    )
+    res = client.post("/analyze", json={"source_text": req})
+    assert res.status_code == 200
+    body = res.json()
+    items = {r["item"].lower() for r in body["requirements"]}
+    for expected in (
+        "online food delivery platform",
+        "browse restaurants",
+        "order food",
+        "online payments",
+        "track their deliveries",
+        "manage menus and orders",
+        "manage users and restaurants",
+        "work on mobile and desktop",
+    ):
+        assert expected in items
+    for cand in body["extracted_candidates"]:
+        assert req[cand["source_start"]:cand["source_end"]] == cand["evidence"]
 
 
 def test_analyze_valid_request_preserves_evidence():
@@ -162,4 +190,85 @@ def test_rate_limiter_enforces_limit_when_exceeded(monkeypatch):
         assert "retry-after" in r3.headers
     finally:
         main_module.reset_rate_limit_state()
+
+
+def test_analyze_hinglish_and_hindi_requests():
+    hinglish = (
+        "Mujhe ek modern ecommerce website banwani hai jaldi. "
+        "Isme homepage, product catalog, cart, aur online payment hona chahiye. "
+        "Admin panel nahi chahiye."
+    )
+    res_hi_en = client.post("/analyze", json={"source_text": hinglish})
+    assert res_hi_en.status_code == 200
+    body = res_hi_en.json()
+    assert body["detected_language"] == "hinglish"
+    assert body["language_label"] == "Hinglish"
+    assert body["summary"]["excluded"] >= 1
+    assert body["summary"]["contradictions"] == 0
+    for cand in body["extracted_candidates"]:
+        assert hinglish[cand["source_start"]:cand["source_end"]] == cand["evidence"]
+
+    hindi = (
+        "हमें अपने बिजनेस के लिए एक सिंपल और मॉडर्न वेबसाइट जल्दी बनवानी है। "
+        "इसमें होमपेज, सर्विसेज पेज और कॉन्टैक्ट फॉर्म होना चाहिए। पेमेंट सिस्टम नहीं चाहिए।"
+    )
+    res_hi = client.post("/analyze", json={"source_text": hindi})
+    assert res_hi.status_code == 200
+    hi_body = res_hi.json()
+    assert hi_body["detected_language"] == "hi"
+    assert hi_body["summary"]["excluded"] >= 1
+    for cand in hi_body["extracted_candidates"]:
+        assert hindi[cand["source_start"]:cand["source_end"]] == cand["evidence"]
+
+
+def test_export_pdf_and_docx_return_valid_binary_documents():
+    payload = {
+        "title": "Edited Brief — हिंदी ई-कॉमर्स प्रोजेक्ट",
+        "overview": "Edited overview with multilingual details.",
+        "objectives": "Launch MVP in 4 weeks",
+        "assumptions": "Client provides catalog CSV",
+        "source_request": "हमें वेबसाइट बनवानी है। पेमेंट सिस्टम नहीं चाहिए।",
+        "detected_language": "hi",
+        "language_label": "Hindi (Devanagari)",
+        "confirmed_requirements": [
+            {"text": "वेबसाइट (deliverable)", "category": "deliverable", "evidence": "वेबसाइट"}
+        ],
+        "excluded_requirements": [
+            {"text": "पेमेंट सिस्टम (feature)", "category": "feature", "evidence": "पेमेंट सिस्टम"}
+        ],
+        "unclear_requirements": [],
+        "missing_information": [
+            {"item": "Target deadline", "category": "timeline", "explanation": "No target date."}
+        ],
+        "disputed_requirements": [],
+        "contradictions": [],
+        "checklist": [
+            {"item": "वेबसाइट", "status": "Confirmed", "action": "Deliver homepage", "done": True}
+        ],
+        "client_questions": [
+            {
+                "priority": "High",
+                "category": "timeline",
+                "question": "आपकी लक्षित लॉन्च तारीख क्या है?",
+                "answer": "15 जनवरी",
+                "answered": True,
+            }
+        ],
+        "timeline": ["To be confirmed"],
+        "technical_considerations": [],
+        "acceptance_criteria": ["To be confirmed"],
+    }
+
+    pdf_res = client.post("/export/pdf", json=payload)
+    assert pdf_res.status_code == 200
+    assert pdf_res.headers["content-type"].startswith("application/pdf")
+    assert pdf_res.content.startswith(b"%PDF-")
+    assert len(pdf_res.content) > 1000
+
+    docx_res = client.post("/export/docx", json=payload)
+    assert docx_res.status_code == 200
+    assert "wordprocessingml.document" in docx_res.headers["content-type"]
+    assert docx_res.content.startswith(b"PK")
+    assert len(docx_res.content) > 1000
+
 

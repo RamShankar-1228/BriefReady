@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass
 from typing import Dict, List
 
+from briefready_ai.language import detect_language, get_language_label
 from briefready_ai.extraction.requirements import extract_requirements
 from briefready_ai.classification.classifier import classify_requirements
 from briefready_ai.ambiguity.detector import detect_ambiguities
@@ -26,6 +27,8 @@ class AnalysisResult:
     brief: dict
     checklist: List[dict]
     summary: Dict[str, int]
+    detected_language: str = "en"
+    language_label: str = "English"
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -51,6 +54,9 @@ def analyze_request(source_text: str) -> AnalysisResult:
         raise ValueError(
             f"source_text exceeds maximum length of {MAX_SOURCE_TEXT_LENGTH} characters"
         )
+
+    detected_language = detect_language(source_text)
+    language_label = get_language_label(detected_language)
 
     # 1. Extract candidate requirements from the original request.
     candidates = extract_requirements(source_text)
@@ -144,4 +150,6 @@ def analyze_request(source_text: str) -> AnalysisResult:
         brief=brief_data,
         checklist=brief_data["checklist"],
         summary=summary,
+        detected_language=detected_language,
+        language_label=language_label,
     )

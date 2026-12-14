@@ -30,12 +30,23 @@ class GeneratedBrief:
 
 
 CONFLICT_CATEGORY_TERMS = {
-    "authentication": ("login", "sign up", "signup", "authentication", "registration"),
-    "contact_form": ("contact form",),
-    "online_payments": ("payment", "payments", "checkout"),
-    "mobile_support": ("mobile", "responsive", "desktop-only", "desktop only"),
-    "admin_dashboard": ("admin dashboard", "admin panel"),
-    "booking_system": ("booking",),
+    "authentication": (
+        "login", "sign up", "signup", "authentication", "registration",
+        "लॉगिन", "साइन अप", "ऑथेंटिकेशन", "रजिस्ट्रेशन", "पंजीकरण",
+    ),
+    "contact_form": ("contact form", "कॉन्टैक्ट फॉर्म", "संपर्क फॉर्म"),
+    "online_payments": (
+        "payment", "payments", "payment gateway", "checkout",
+        "पेमेंट", "भुगतान", "चेकआउट",
+    ),
+    "mobile_support": (
+        "mobile", "responsive", "desktop-only", "desktop only", "sirf desktop",
+        "मोबाइल", "रिस्पॉन्सिव", "केवल डेस्कटॉप", "सिर्फ डेस्कटॉप",
+    ),
+    "admin_dashboard": (
+        "admin dashboard", "admin panel", "एडमिन डैशबोर्ड", "एडमिन पैनल",
+    ),
+    "booking_system": ("booking", "बुकिंग"),
 }
 
 TECHNICAL_CATEGORIES = {
@@ -47,16 +58,18 @@ TECHNICAL_CATEGORIES = {
     "accessibility",
 }
 
-SENTENCE_SPLIT_PATTERN = re.compile(r"[.!?\n]+")
+SENTENCE_SPLIT_PATTERN = re.compile(r"[.!?।॥\n]+")
 
 ACCEPTANCE_KEYWORD_PATTERN = re.compile(
     r"\b(?:acceptance criteria|success criteria|definition of done|"
-    r"done when|considered complete)\b",
+    r"done when|considered complete|complete\s+mana\s+jayega)\b|"
+    r"(?:स्वीकृति\s+मापदंड|पूर्ण\s+माना\s+जाएगा)",
     re.IGNORECASE,
 )
 
 GOAL_KEYWORD_PATTERN = re.compile(
-    r"\b(?:goal is|objective is|aim is|purpose is|in order to|to help)\b",
+    r"\b(?:goal is|objective is|aim is|purpose is|in order to|to help|maksad\s+hai|goal\s+hai)\b|"
+    r"(?:मुख्य\s+उद्देश्य|उद्देश्य\s+है|लक्ष्य\s+है)",
     re.IGNORECASE,
 )
 

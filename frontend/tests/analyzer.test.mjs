@@ -195,5 +195,72 @@ print(json.dumps(out))
     );
 
     assert.deepEqual(ts.summary, py.summary, `Summary parity mismatch on ${sample.id}`);
+    assert.equal(
+      ts.detected_language,
+      py.detected_language,
+      `Language detection parity mismatch on ${sample.id}`
+    );
+    assert.equal(
+      ts.language_label,
+      py.language_label,
+      `Language label parity mismatch on ${sample.id}`
+    );
   }
+});
+
+test("extracts all explicit functional requirements and platforms on food-delivery request", () => {
+  const req =
+    "I want to build an online food delivery platform where customers can browse restaurants, " +
+    "order food, make online payments, and track their deliveries. " +
+    "Restaurants should manage menus and orders. " +
+    "Admin should manage users and restaurants. " +
+    "The app should work on mobile and desktop.";
+  const res = analyzeRequest(req);
+  const items = new Set(res.requirements.map((r) => r.item.toLowerCase()));
+
+  for (const phrase of [
+    "online food delivery platform",
+    "customers",
+    "browse restaurants",
+    "order food",
+    "online payments",
+    "track their deliveries",
+    "restaurants",
+    "manage menus and orders",
+    "admin",
+    "manage users and restaurants",
+    "work on mobile and desktop",
+  ]) {
+    assert.ok(items.has(phrase), `Expected "${phrase}" in extracted requirements`);
+  }
+
+  for (const cand of res.extracted_candidates) {
+    assert.equal(req.slice(cand.source_start, cand.source_end), cand.evidence);
+  }
+  assert.equal(res.summary.contradictions, 0);
+});
+
+test("handles varied natural-language domains, excluded permissions, and missing deadline/budget", () => {
+  const req =
+    "Build an affordable telehealth patient portal where patients can schedule appointments and view lab results. " +
+    "Guests cannot edit settings or delete accounts. Available on iOS and Android.";
+  const res = analyzeRequest(req);
+
+  const confirmed = new Set(
+    res.brief.confirmed_requirements.map((r) => r.item.toLowerCase())
+  );
+  const excluded = new Set(
+    (res.brief.excluded_requirements ?? []).map((r) => r.item.toLowerCase())
+  );
+  const missingCats = new Set(res.missing_information.map((m) => m.category));
+
+  assert.ok(confirmed.has("telehealth patient portal"));
+  assert.ok(confirmed.has("schedule appointments"));
+  assert.ok(confirmed.has("view lab results"));
+  assert.ok(confirmed.has("available on ios and android"));
+  assert.ok(excluded.has("edit settings"));
+  assert.ok(excluded.has("delete accounts"));
+  assert.ok(missingCats.has("timeline"));
+  assert.ok(missingCats.has("budget"));
+  assert.ok(!missingCats.has("required_features"));
 });

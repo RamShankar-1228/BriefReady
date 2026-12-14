@@ -36,6 +36,9 @@ const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
   poweredByHeader: false,
+  experimental: {
+    serverComponentsExternalPackages: ["pdfkit"],
+  },
   images: {
     // Disables Next.js Image Optimization API endpoint (mitigates Image Optimizer DoS/RCE attack surface).
     unoptimized: true,

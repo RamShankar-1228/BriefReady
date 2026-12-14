@@ -127,6 +127,8 @@ export interface AnalysisResult {
   brief: GeneratedBrief;
   checklist: ChecklistItem[];
   summary: AnalysisSummary;
+  detected_language?: string;
+  language_label?: string;
   engine_source?: string;
   backend_warning?: string;
 }
@@ -179,4 +181,65 @@ export interface SavedReviewRecord {
   sourceRequest: string;
   analysis: AnalysisResult;
   workspaceState?: SavedWorkspaceState;
+}
+
+export interface ExportBriefPayload {
+  title: string;
+  overview: string;
+  objectives?: string;
+  assumptions?: string;
+  source_request: string;
+  detected_language?: string;
+  language_label?: string;
+  confirmed_requirements: Array<{
+    text: string;
+    category?: string;
+    evidence?: string | null;
+  }>;
+  excluded_requirements: Array<{
+    text: string;
+    category?: string;
+    evidence?: string | null;
+  }>;
+  unclear_requirements: Array<{
+    item: string;
+    category?: string;
+    evidence?: string | null;
+    explanation: string;
+  }>;
+  missing_information: Array<{
+    item: string;
+    category?: string;
+    explanation: string;
+    clarification_question?: string;
+  }>;
+  disputed_requirements: Array<{
+    item: string;
+    category?: string;
+    evidence?: string | null;
+    explanation: string;
+  }>;
+  contradictions: Array<{
+    category: string;
+    first_statement: string;
+    second_statement: string;
+    explanation: string;
+    clarification_question: string;
+  }>;
+  checklist: Array<{
+    item: string;
+    status: string;
+    action: string;
+    done: boolean;
+  }>;
+  client_questions: Array<{
+    priority: string;
+    category?: string;
+    question: string;
+    answer?: string;
+    answered?: boolean;
+  }>;
+  timeline?: string[];
+  technical_considerations?: string[];
+  acceptance_criteria?: string[];
 }

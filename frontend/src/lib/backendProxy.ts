@@ -40,18 +40,32 @@ export function parseConfiguredBackendUrl(rawOverride?: string): string | null {
 export function isValidAnalysisPayload(data: unknown): data is AnalysisResult {
   if (!data || typeof data !== "object" || Array.isArray(data)) return false;
   const candidate = data as Record<string, unknown>;
+  if (
+    typeof candidate.source_request !== "string" ||
+    !Array.isArray(candidate.requirements) ||
+    !Array.isArray(candidate.extracted_candidates) ||
+    !Array.isArray(candidate.missing_information) ||
+    !Array.isArray(candidate.ambiguities) ||
+    !Array.isArray(candidate.contradictions) ||
+    !Array.isArray(candidate.client_questions) ||
+    !Array.isArray(candidate.checklist) ||
+    typeof candidate.brief !== "object" ||
+    candidate.brief === null ||
+    Array.isArray(candidate.brief) ||
+    typeof candidate.summary !== "object" ||
+    candidate.summary === null ||
+    Array.isArray(candidate.summary)
+  ) {
+    return false;
+  }
+
+  const brief = candidate.brief as Record<string, unknown>;
   return (
-    typeof candidate.source_request === "string" &&
-    Array.isArray(candidate.requirements) &&
-    Array.isArray(candidate.extracted_candidates) &&
-    Array.isArray(candidate.missing_information) &&
-    Array.isArray(candidate.ambiguities) &&
-    Array.isArray(candidate.contradictions) &&
-    Array.isArray(candidate.client_questions) &&
-    Array.isArray(candidate.checklist) &&
-    typeof candidate.brief === "object" &&
-    candidate.brief !== null &&
-    typeof candidate.summary === "object" &&
-    candidate.summary !== null
+    typeof brief.project_overview === "string" &&
+    Array.isArray(brief.confirmed_requirements) &&
+    Array.isArray(brief.unclear_requirements) &&
+    Array.isArray(brief.disputed_requirements) &&
+    Array.isArray(brief.missing_information) &&
+    Array.isArray(brief.checklist)
   );
 }

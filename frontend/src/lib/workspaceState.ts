@@ -1,13 +1,16 @@
 import type {
   AnalysisResult,
   EditableChecklistRow,
+  EditableQuestionRow,
   EditableScopeItem,
+  ExportBriefPayload,
   SavedReviewRecord,
   SavedWorkspaceState,
 } from "../types/briefready";
 
 export const HISTORY_STORAGE_KEY = "briefready_local_reviews_v2";
 export const LEGACY_HISTORY_STORAGE_KEY = "briefready_local_reviews_v1";
+export const ACTIVE_REVIEW_STORAGE_KEY = "briefready_active_review_v1";
 export const MAX_HISTORY_RECORDS = 15;
 
 const CONTROL_CHAR_PATTERN = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+/g;
@@ -303,4 +306,89 @@ export function buildMarkdownBriefDocument(params: {
   const safeSource = sanitizeMarkdownText(params.sourceRequest);
   lines.push(`> ${safeSource.replace(/\n/g, "\n> ")}`);
   return lines.join("\n");
+}
+
+export function buildExportBriefPayload(params: {
+  analysis: AnalysisResult;
+  title: string;
+  overview: string;
+  objectives: string;
+  assumptions: string;
+  scopeItems: EditableScopeItem[];
+  excludedItems: EditableScopeItem[];
+  checklistRows: EditableChecklistRow[];
+  questionRows: EditableQuestionRow[];
+  resolvedFindingIds: string[];
+}): ExportBriefPayload {
+  const { analysis } = params;
+  const resolvedSet = new Set(params.resolvedFindingIds);
+
+  return {
+    title: sanitizeMarkdownTitle(params.title),
+    overview: sanitizeMarkdownText(params.overview).trim() || analysis.brief.project_overview,
+    objectives: sanitizeMarkdownText(params.objectives).trim(),
+    assumptions: sanitizeMarkdownText(params.assumptions).trim(),
+    source_request: analysis.source_request,
+    detected_language: analysis.detected_language || "en",
+    language_label: analysis.language_label || "English",
+    confirmed_requirements: params.scopeItems.map((item) => ({
+      text: sanitizeMarkdownText(item.text).trim(),
+      category: item.category,
+      evidence: item.evidence,
+    })),
+    excluded_requirements: params.excludedItems.map((item) => ({
+      text: sanitizeMarkdownText(item.text).trim(),
+      category: item.category,
+      evidence: item.evidence,
+    })),
+    unclear_requirements: analysis.brief.unclear_requirements
+      .filter((req) => !resolvedSet.has(req.requirement_id))
+      .map((req) => ({
+        item: req.item,
+        category: req.category,
+        evidence: req.evidence,
+        explanation: req.explanation,
+      })),
+    missing_information: analysis.missing_information
+      .filter((miss) => !resolvedSet.has(miss.requirement_id))
+      .map((miss) => ({
+        item: miss.item,
+        category: miss.category,
+        explanation: miss.explanation,
+        clarification_question: miss.clarification_question,
+      })),
+    disputed_requirements: analysis.brief.disputed_requirements
+      .filter((req) => !resolvedSet.has(req.requirement_id))
+      .map((req) => ({
+        item: req.item,
+        category: req.category,
+        evidence: req.evidence,
+        explanation: req.explanation,
+      })),
+    contradictions: analysis.contradictions.map((c) => ({
+      category: c.category,
+      first_statement: c.first_statement,
+      second_statement: c.second_statement,
+      explanation: c.explanation,
+      clarification_question: c.clarification_question,
+    })),
+    checklist: params.checklistRows.map((row) => ({
+      item: sanitizeMarkdownText(row.item).trim(),
+      status: row.status,
+      action: sanitizeMarkdownText(row.action).trim(),
+      done: Boolean(row.done),
+    })),
+    client_questions: params.questionRows
+      .filter((q) => q.included)
+      .map((q) => ({
+        priority: q.priority,
+        category: q.category,
+        question: sanitizeMarkdownText(q.question).trim(),
+        answer: sanitizeMarkdownText(q.answer || "").trim(),
+        answered: Boolean(q.answered || (q.answer && q.answer.trim())),
+      })),
+    timeline: analysis.brief.timeline ?? [],
+    technical_considerations: analysis.brief.technical_considerations ?? [],
+    acceptance_criteria: analysis.brief.acceptance_criteria ?? [],
+  };
 }

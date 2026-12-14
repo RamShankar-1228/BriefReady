@@ -4,6 +4,9 @@ import React, { useState } from "react";
 import {
   CheckSquare,
   Download,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
   Plus,
   RotateCcw,
   Square,
@@ -41,6 +44,8 @@ interface EditableBriefPanelProps {
   technicalConsiderations?: string[];
   acceptanceCriteria?: string[];
   hasEdits: boolean;
+  exportingFormat: "pdf" | "docx" | null;
+  onDownloadDocument: (format: "pdf" | "docx") => Promise<void>;
   onRequestReset: () => void;
   onOpenExportModal: () => void;
 }
@@ -65,6 +70,8 @@ export default function EditableBriefPanel({
   technicalConsiderations,
   acceptanceCriteria,
   hasEdits,
+  exportingFormat,
+  onDownloadDocument,
   onRequestReset,
   onOpenExportModal,
 }: EditableBriefPanelProps) {
@@ -131,6 +138,32 @@ export default function EditableBriefPanel({
               <span>Reset Edits</span>
             </Button>
           )}
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={exportingFormat !== null}
+            onClick={() => void onDownloadDocument("docx")}
+          >
+            {exportingFormat === "docx" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{exportingFormat === "docx" ? "DOCX..." : "Download DOCX"}</span>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={exportingFormat !== null}
+            onClick={() => void onDownloadDocument("pdf")}
+          >
+            {exportingFormat === "pdf" ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+            <span>{exportingFormat === "pdf" ? "PDF..." : "Download PDF"}</span>
+          </Button>
           <Button variant="primary" size="sm" onClick={onOpenExportModal}>
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Review &amp; Export</span>

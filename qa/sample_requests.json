@@ -80,5 +80,120 @@
       "min_unclear": 1,
       "max_contradictions": 0
     }
+  },
+  {
+    "id": "TC-09",
+    "name": "Food-delivery multi-role platform request",
+    "source_text": "I want to build an online food delivery platform where customers can browse restaurants, order food, make online payments, and track their deliveries. Restaurants should manage menus and orders. Admin should manage users and restaurants. The app should work on mobile and desktop.",
+    "expected": {
+      "min_confirmed": 10,
+      "min_missing": 2,
+      "max_contradictions": 0,
+      "min_questions": 2
+    }
+  },
+  {
+    "id": "TC-10",
+    "name": "Telehealth portal with natural-language role capabilities and negative permissions",
+    "source_text": "Create a telehealth patient portal where patients can schedule appointments, view lab results, and download prescriptions. Allow doctors to review charts and issue prescriptions. Guests cannot edit settings or delete accounts.",
+    "expected": {
+      "min_confirmed": 9,
+      "min_excluded": 2,
+      "max_contradictions": 0
+    }
+  },
+  {
+    "id": "TC-11",
+    "name": "Hinglish e-commerce website with exclusion and vague terms",
+    "source_text": "Mujhe ek modern ecommerce website banwani hai jaldi. Isme homepage, product catalog, cart, aur online payment hona chahiye. Admin panel nahi chahiye. Mobile friendly aur simple rakho. Content baad me bhej dunga.",
+    "expected": {
+      "detected_language": "hinglish",
+      "min_confirmed": 5,
+      "min_excluded": 1,
+      "min_unclear": 3,
+      "min_missing": 3,
+      "max_contradictions": 0,
+      "min_questions": 5
+    }
+  },
+  {
+    "id": "TC-12",
+    "name": "Hindi Devanagari business website with exclusion and delayed content",
+    "source_text": "हमें अपने बिजनेस के लिए एक सिंपल और मॉडर्न वेबसाइट जल्दी बनवानी है। इसमें होमपेज, सर्विसेज पेज और कॉन्टैक्ट फॉर्म होना चाहिए। पेमेंट सिस्टम नहीं चाहिए। कंटेंट बाद में देंगे।",
+    "expected": {
+      "detected_language": "hi",
+      "min_confirmed": 4,
+      "min_excluded": 1,
+      "min_unclear": 3,
+      "min_missing": 3,
+      "max_contradictions": 0,
+      "min_questions": 4
+    }
+  },
+  {
+    "id": "TC-13",
+    "name": "Hinglish contradictory payments and login request",
+    "source_text": "Website me online payment aur login system chahiye, lekin payment gateway nahi chahiye aur login bhi nahi hona chahiye.",
+    "expected": {
+      "detected_language": "hinglish",
+      "min_contradictions": 2,
+      "min_disputed": 2,
+      "min_questions": 2
+    }
+  },
+  {
+    "id": "TC-14",
+    "name": "Mixed Hindi-English phased roadmap without false contradiction",
+    "source_text": "हमें 4 weeks में एक web application और homepage बनवानी है। अभी Phase 1 में online payment नहीं चाहिए। Phase 2 में online payment जोड़ेंगे।",
+    "expected": {
+      "detected_language": "mixed",
+      "min_confirmed": 3,
+      "min_excluded": 1,
+      "max_contradictions": 0
+    }
+  },
+  {
+    "id": "TC-15",
+    "name": "Conditional optional feature classified as Unclear without contradiction",
+    "source_text": "Build a web application with a homepage and contact form within 4 weeks. Online payments are optional if budget allows.",
+    "expected": {
+      "detected_language": "en",
+      "min_confirmed": 4,
+      "min_unclear": 1,
+      "max_contradictions": 0
+    }
+  },
+  {
+    "id": "TC-16",
+    "name": "Hinglish food delivery multi-role app with budget and timeline",
+    "source_text": "Mujhe ek food delivery app banwani hai jisme customers browse restaurants, order food, aur online payment kar sake. Admin panel nahi chahiye. Budget 2 lakh hai aur 4 weeks me chahiye.",
+    "expected": {
+      "detected_language": "hinglish",
+      "min_confirmed": 4,
+      "min_excluded": 1,
+      "max_contradictions": 0
+    }
+  },
+  {
+    "id": "TC-17",
+    "name": "Hindi Devanagari booking portal with timeline and mobile support",
+    "source_text": "हमें एक वेबसाइट और बुकिंग सिस्टम बनवाना है। इसमें लॉगिन और कॉन्टैक्ट फॉर्म होना चाहिए। मोबाइल फ्रेंडली और 3 हफ्ते में चाहिए।",
+    "expected": {
+      "detected_language": "hi",
+      "min_confirmed": 5,
+      "max_contradictions": 0
+    }
+  },
+  {
+    "id": "TC-18",
+    "name": "Hinglish edtech LMS request with mobile app exclusion",
+    "source_text": "Ek online course learning platform banwana hai jisme dashboard aur user registration hona chahiye, lekin mobile app nahi chahiye. Design clean aur fast rakho.",
+    "expected": {
+      "detected_language": "hinglish",
+      "min_confirmed": 3,
+      "min_excluded": 1,
+      "min_questions": 4,
+      "max_contradictions": 0
+    }
   }
 ]
